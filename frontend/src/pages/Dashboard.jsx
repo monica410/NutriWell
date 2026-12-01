@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getFoodLogs, sumNutrition } from '../utils/foods.js'
 import { getWaterLog } from '../utils/water.js'
+import { getExerciseLogs, getSleepLog } from '../utils/activities.js'
 import { getBadgeProgress } from '../utils/badges.js'
 import { getCurrentUserId } from '../utils/currentUser.js'
 import './Dashboard.css'
@@ -12,7 +13,7 @@ const formatNumber = (value, maximumFractionDigits = 0) =>
 
 function Dashboard({ active = true }) {
   const userId = getCurrentUserId()
-  const [summary, setSummary] = useState({ foods: [], nutrition: {}, water: null })
+  const [summary, setSummary] = useState({ foods: [], nutrition: {}, water: null, exercises: [], sleep: null })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [badgeProgress, setBadgeProgress] = useState(null)
@@ -25,10 +26,12 @@ function Dashboard({ active = true }) {
     Promise.all([
       getFoodLogs(userId, date, controller.signal),
       getWaterLog(userId, date, controller.signal),
+      getExerciseLogs(userId, date, controller.signal),
+      getSleepLog(userId, date, controller.signal),
     ])
-      .then(([foods, water]) => {
+      .then(([foods, water, exercises, sleep]) => {
         if (!controller.signal.aborted) {
-          setSummary({ foods, nutrition: sumNutrition(foods), water })
+          setSummary({ foods, nutrition: sumNutrition(foods), water, exercises, sleep })
           setError('')
           setLoading(false)
         }
@@ -65,6 +68,8 @@ function Dashboard({ active = true }) {
   const calories = summary.nutrition.caloriesKcal || 0
   const protein = summary.nutrition.proteinG || 0
   const water = summary.water?.amountMl || 0
+  const exerciseMinutes = summary.exercises.reduce((total, item) => total + (item.durationMinutes || 0), 0)
+  const sleepHours = summary.sleep?.hoursSlept || 0
   const highestBadge = (type) => {
     if (!badgeProgress) return '—'
     const highest = badgeProgress.badges
@@ -80,7 +85,7 @@ function Dashboard({ active = true }) {
         <div>
           <p className="dashboard-eyebrow">{new Date().toLocaleDateString()}</p>
           <h1 className="home-title">Today&apos;s Progress</h1>
-          <p className="dashboard-subtitle">A quick view of your nutrition and hydration.</p>
+          <p className="dashboard-subtitle">A quick view of your nutrition, hydration, movement, and rest.</p>
         </div>
       </div>
 
@@ -92,6 +97,16 @@ function Dashboard({ active = true }) {
           <span className="dashboard-card-label">Calories</span>
           <strong>{formatNumber(calories)} kcal</strong>
           <small>from today&apos;s food</small>
+        </article>
+        <article className="dashboard-card">
+          <span className="dashboard-card-label">Exercise</span>
+          <strong>{formatNumber(exerciseMinutes)} min</strong>
+          <small>logged today</small>
+        </article>
+        <article className="dashboard-card">
+          <span className="dashboard-card-label">Sleep</span>
+          <strong>{formatNumber(sleepHours, 1)} hr</strong>
+          <small>{summary.sleep?.sleepQuality || 'not logged'}</small>
         </article>
         <article className="dashboard-card">
           <span className="dashboard-card-label">Protein</span>

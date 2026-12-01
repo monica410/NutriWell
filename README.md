@@ -61,4 +61,8 @@ With the backend running:
 - Sign-up API and React sign-up form: implemented locally and ready for team testing.
 - Nutrition tracking backend + add food in frontend
 - Personal nutrition goals: next backend feature.
-- Water, exercise, and sleep tracking: planned after the account flow.
+- Water, exercise, and sleep tracking: implemented. Exercise supports multiple daily entries with type, duration, and optional calories burned. Sleep supports one daily entry with hours and quality.
+
+## Exercise and sleep tracking
+
+After logging in, open the `Exercise & Sleep` tab. Select a date, add exercise entries, and record or update that day's sleep. Exercise entries can be edited or deleted. Sleep is limited to one entry per user and date and can be edited or deleted. The Dashboard displays the day's total exercise minutes and sleep hours.
