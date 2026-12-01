@@ -54,6 +54,34 @@ CREATE TABLE IF NOT EXISTS WaterLogs (
     CONSTRAINT unique_water_logs_user_date UNIQUE (user_id, logged_date)
 );
 
+CREATE TABLE IF NOT EXISTS ExerciseLogs (
+    exercise_log_id     INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id             INT NOT NULL,
+    exercise_type       VARCHAR(100) NOT NULL,
+    duration_minutes    DECIMAL(10, 3) NOT NULL,
+    calories_burned     DECIMAL(10, 3),
+    logged_date         DATE NOT NULL,
+    CONSTRAINT fk_exercise_logs_user FOREIGN KEY (user_id)
+        REFERENCES Users (user_id) ON DELETE CASCADE,
+    CONSTRAINT chk_exercise_type CHECK (CHAR_LENGTH(TRIM(exercise_type)) > 0),
+    CONSTRAINT chk_exercise_duration CHECK (duration_minutes > 0),
+    CONSTRAINT chk_exercise_calories CHECK (calories_burned IS NULL OR calories_burned >= 0),
+    INDEX idx_exercise_logs_user_date (user_id, logged_date)
+);
+
+CREATE TABLE IF NOT EXISTS SleepLogs (
+    sleep_log_id       INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id            INT NOT NULL,
+    hours_slept        DECIMAL(4, 2) NOT NULL,
+    sleep_quality      VARCHAR(20) NOT NULL,
+    logged_date        DATE NOT NULL,
+    CONSTRAINT fk_sleep_logs_user FOREIGN KEY (user_id)
+        REFERENCES Users (user_id) ON DELETE CASCADE,
+    CONSTRAINT chk_sleep_hours CHECK (hours_slept > 0 AND hours_slept <= 24),
+    CONSTRAINT chk_sleep_quality CHECK (sleep_quality IN ('Poor', 'Fair', 'Good', 'Excellent')),
+    CONSTRAINT unique_sleep_logs_user_date UNIQUE (user_id, logged_date)
+);
+
 CREATE TABLE IF NOT EXISTS PersonalGoals (
     user_id             INT NOT NULL PRIMARY KEY,
     calories_kcal       DECIMAL(10, 3),

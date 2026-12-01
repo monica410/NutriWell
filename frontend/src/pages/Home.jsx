@@ -3,6 +3,7 @@ import Dashboard from './Dashboard.jsx'
 import Nutrition from './Nutrition.jsx'
 import Goals from './Goals.jsx'
 import Badges from './Badges.jsx'
+import Activities from './Activities.jsx'
 import { getCurrentUserId } from '../utils/currentUser.js'
 import './Home.css'
 
@@ -11,6 +12,7 @@ const tabs = [
   { id: 'nutrition', label: 'Nutrition' },
   { id: 'goals', label: 'Goals' },
   { id: 'badges', label: 'Badges' },
+  { id: 'activities', label: 'Exercise & Sleep' },
 ]
 
 function Home() {
@@ -57,6 +59,9 @@ function Home() {
         </section>
         <section id="badges-panel" hidden={activeTab !== 'badges'}>
           <Badges userId={userId} active={activeTab === 'badges'} />
+        </section>
+        <section id="activities-panel" hidden={activeTab !== 'activities'}>
+          <Activities userId={userId} active={activeTab === 'activities'} />
         </section>
       </main>
     </div>
