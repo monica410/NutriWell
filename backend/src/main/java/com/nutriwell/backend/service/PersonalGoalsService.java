@@ -14,7 +14,7 @@ import java.util.Set;
 @Service
 public class PersonalGoalsService {
     private static final Set<String> TARGET_NAMES = Set.of("caloriesKcal", "proteinG", "carbohydratesG",
-            "totalFatG", "fiberG", "totalSugarG", "sodiumMg", "saturatedFatG", "waterMl");
+            "totalFatG", "fiberG", "totalSugarG", "sodiumMg", "saturatedFatG", "waterMl", "sleepHours", "exerciseMinutes");
 
     private final PersonalGoalsRepository goalsRepository;
     private final UserRepository userRepository;
@@ -67,7 +67,7 @@ public class PersonalGoalsService {
         if (request == null) throw badRequest("Null request.");
         Double[] targets = {request.caloriesKcal(), request.proteinG(), request.carbohydratesG(),
                 request.totalFatG(), request.fiberG(), request.totalSugarG(), request.sodiumMg(),
-                request.saturatedFatG(), request.waterMl()};
+                request.saturatedFatG(), request.waterMl(), request.sleepHours(), request.exerciseMinutes()};
         boolean hasTarget = false;
         for (Double target : targets) {
             if (target == null) continue;
@@ -76,11 +76,17 @@ public class PersonalGoalsService {
                 throw badRequest("Goal targets must positive number below 9999999.999.");
             }
         }
+        if (request.sleepHours() != null && request.sleepHours() > 24) {
+            throw badRequest("Sleep goals cannot exceed 24 hours per day.");
+        }
+        if (request.exerciseMinutes() != null && request.exerciseMinutes() > 1440) {
+            throw badRequest("Exercise goals cannot exceed 1440 minutes per day.");
+        }
         boolean hasFlags = request.maxGoals() != null && !request.maxGoals().isEmpty();
         if (request.maxGoals() != null) {
             request.maxGoals().forEach((name, isMax) -> {
                 if (name == null || !TARGET_NAMES.contains(name)) {
-                    throw badRequest("Unknown maxGoals nutrient: " + name);
+                    throw badRequest("Unknown maxGoals target: " + name);
                 }
                 if (isMax == null) throw badRequest("maxGoals values must be true or false.");
             });

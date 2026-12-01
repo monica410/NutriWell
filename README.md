@@ -55,13 +55,23 @@ With the backend running:
   - accepts optional `pageSize` (default 20 items) and `pageNumber` (default 1).
 - Food details: `http://localhost:8080/api/foods/123` (replace 123 with an fdcId from the search results)
 
-## Current Sprint 3 progress
 
-- Database setup and README: completed.
-- Sign-up API and React sign-up form: implemented locally and ready for team testing.
-- Nutrition tracking backend + add food in frontend
-- Personal nutrition goals: next backend feature.
-- Water, exercise, and sleep tracking: implemented. Exercise supports multiple daily entries with type, duration, and optional calories burned. Sleep supports one daily entry with hours and quality.
+## Features
+
+- Database
+- Sign-up API and React sign-up form
+- Nutrition, water, exercise, and sleep tracking
+  - Food and exercise supports multiple daily entries 
+    - Each food has calories, protein, carbs, fat, saturated fat, fiber, sugar, sodium, and water
+    - exercise has type, duration, and optional calories burned
+  - Water and sleep supports one daily entry
+    - water supports amount
+    - sleep supports hours and quality
+  - all allow create, update, and delete
+- Personal nutrition goals
+- Badges and streaks
+- Dashboard
+
 
 ## Exercise and sleep tracking
 

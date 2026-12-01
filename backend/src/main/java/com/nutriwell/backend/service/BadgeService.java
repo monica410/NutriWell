@@ -7,6 +7,8 @@ import com.nutriwell.backend.model.PersonalGoals;
 import com.nutriwell.backend.repository.PersonalGoalsRepository;
 import com.nutriwell.backend.repository.BadgeRepository;
 import com.nutriwell.backend.repository.UserRepository;
+import com.nutriwell.backend.repository.SleepLogRepository;
+import com.nutriwell.backend.repository.ExerciseLogRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,16 +20,21 @@ import java.util.List;
 @Service
 public class BadgeService {
     private static final String[] NAMES = {"caloriesKcal", "proteinG", "carbohydratesG", "totalFatG",
-            "fiberG", "totalSugarG", "sodiumMg", "saturatedFatG", "waterMl"};
+            "fiberG", "totalSugarG", "sodiumMg", "saturatedFatG", "waterMl", "sleepHours", "exerciseMinutes"};
     private final PersonalGoalsRepository goalsRepository;
     private final BadgeRepository badgeRepository;
     private final UserRepository userRepository;
+    private final SleepLogRepository sleepLogRepository;
+    private final ExerciseLogRepository exerciseLogRepository;
 
     public BadgeService(PersonalGoalsRepository goalsRepository, BadgeRepository badgeRepository,
-                         UserRepository userRepository) {
+                         UserRepository userRepository, SleepLogRepository sleepLogRepository,
+                         ExerciseLogRepository exerciseLogRepository) {
         this.goalsRepository = goalsRepository;
         this.badgeRepository = badgeRepository;
         this.userRepository = userRepository;
+        this.sleepLogRepository = sleepLogRepository;
+        this.exerciseLogRepository = exerciseLogRepository;
     }
 
     @Transactional
@@ -38,7 +45,8 @@ public class BadgeService {
         PersonalGoals goals = goalsRepository.findByUserId(userId).orElse(null);
         if (goals == null) return new StreakResponse(through, 0, 0);
         Double[] targets = {goals.caloriesKcal(), goals.proteinG(), goals.carbohydratesG(), goals.totalFatG(),
-                goals.fiberG(), goals.totalSugarG(), goals.sodiumMg(), goals.saturatedFatG(), goals.waterMl()};
+                goals.fiberG(), goals.totalSugarG(), goals.sodiumMg(), goals.saturatedFatG(), goals.waterMl(),
+                goals.sleepHours(), goals.exerciseMinutes()};
         boolean[] maxGoals = new boolean[targets.length];
         if (goals.maxGoals() != null) {
             for (int i = 0; i < targets.length; i++) {
@@ -53,11 +61,21 @@ public class BadgeService {
             Nutrition nutrition = badgeRepository.findFoodLogsByDate(userId, date).stream()
                     .map(log -> log.food().nutrition().scaleAmount(log.amount()))
                     .reduce(Nutrition::plus).orElse(null);
-            Double[] totals = nutrition == null ? new Double[9] : new Double[]{
+            Double[] totals = nutrition == null ? new Double[NAMES.length] : new Double[]{
                     nutrition.caloriesKcal(), nutrition.proteinG(), nutrition.carbohydratesG(), nutrition.totalFatG(),
-                    nutrition.fiberG(), nutrition.totalSugarG(), nutrition.sodiumMg(), nutrition.saturatedFatG(), null};
+                    nutrition.fiberG(), nutrition.totalSugarG(), nutrition.sodiumMg(), nutrition.saturatedFatG(), null, null, null};
             totals[8] = badgeRepository.findWaterLogsByDate(userId, date).stream()
                     .map(log -> log.amountMl()).findFirst().orElse(null);
+
+            if (goals.sleepHours() != null) {
+                totals[9] = sleepLogRepository.findByUserIdAndDate(userId, date)
+                        .map(log -> log.hoursSlept()).orElse(null);
+            }
+            if (goals.exerciseMinutes() != null) {
+                var exercises = exerciseLogRepository.findByUserIdAndDate(userId, date);
+                totals[10] = exercises.isEmpty() ? null : exercises.stream()
+                        .mapToDouble(log -> log.durationMinutes()).sum();
+            }
 
             int g = 0;
             int met = 0;

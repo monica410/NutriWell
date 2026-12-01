@@ -93,7 +93,9 @@ CREATE TABLE IF NOT EXISTS PersonalGoals (
     sodium_mg           DECIMAL(10, 3),
     saturated_g         DECIMAL(10, 3),
     water_ml            DECIMAL(10, 3),
-    max_goals           JSON, -- nutrient name -> true (maximum), false (minimum); omitted means minimum
+    sleep_hours         DECIMAL(10, 3),
+    exercise_minutes    DECIMAL(10, 3),
+    max_goals           JSON, -- target name -> true (maximum), false (minimum); omitted means minimum
     CONSTRAINT fk_personal_goals_user FOREIGN KEY (user_id)
         REFERENCES Users (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_personal_goals_targets CHECK (
@@ -102,6 +104,8 @@ CREATE TABLE IF NOT EXISTS PersonalGoals (
         AND fiber_g >= 0 AND total_sugar_g >= 0
         AND sodium_mg >= 0 AND saturated_g >= 0
         AND water_ml >= 0
+        AND sleep_hours >= 0 AND sleep_hours <= 24
+        AND exercise_minutes >= 0 AND exercise_minutes <= 1440
     )
 );
 

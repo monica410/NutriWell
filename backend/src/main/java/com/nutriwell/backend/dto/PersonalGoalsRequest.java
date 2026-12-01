@@ -13,5 +13,7 @@ public record PersonalGoalsRequest(
         Double sodiumMg,
         Double saturatedFatG,
         Double waterMl,
+        Double sleepHours,
+        Double exerciseMinutes,
         Map<String, Boolean> maxGoals
 ) { }

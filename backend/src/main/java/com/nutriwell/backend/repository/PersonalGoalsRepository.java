@@ -23,19 +23,20 @@ public class PersonalGoalsRepository {
     public PersonalGoals save(PersonalGoalsRequest request) {
         jdbcTemplate.update("""
                 INSERT INTO PersonalGoals (calories_kcal, protein_g, carbohydrates_g, total_fat_g,
-                    fiber_g, total_sugar_g, sodium_mg, saturated_g, water_ml, max_goals, user_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    fiber_g, total_sugar_g, sodium_mg, saturated_g, water_ml, sleep_hours, exercise_minutes, max_goals, user_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, parameters(request));
         return new PersonalGoals(request.userId(), request.caloriesKcal(), request.proteinG(),
                 request.carbohydratesG(), request.totalFatG(), request.fiberG(), request.totalSugarG(),
                 request.sodiumMg(), request.saturatedFatG(), request.waterMl(),
+                request.sleepHours(), request.exerciseMinutes(),
                 request.maxGoals() == null ? Map.of() : Map.copyOf(request.maxGoals()));
     }
 
     public Optional<PersonalGoals> findByUserId(int userId) {
         return jdbcTemplate.query("""
                 SELECT user_id, calories_kcal, protein_g, carbohydrates_g, total_fat_g,
-                    fiber_g, total_sugar_g, sodium_mg, saturated_g, water_ml, max_goals
+                    fiber_g, total_sugar_g, sodium_mg, saturated_g, water_ml, sleep_hours, exercise_minutes, max_goals
                 FROM PersonalGoals WHERE user_id = ?
                 """, (rs, rowNum) -> new PersonalGoals(
                 rs.getInt("user_id"),
@@ -48,6 +49,8 @@ public class PersonalGoalsRepository {
                 rs.getObject("sodium_mg", Double.class),
                 rs.getObject("saturated_g", Double.class),
                 rs.getObject("water_ml", Double.class),
+                rs.getObject("sleep_hours", Double.class),
+                rs.getObject("exercise_minutes", Double.class),
                 readMaxGoals(rs.getString("max_goals"))), userId).stream().findFirst();
     }
 
@@ -63,6 +66,8 @@ public class PersonalGoalsRepository {
                     sodium_mg = COALESCE(?, sodium_mg),
                     saturated_g = COALESCE(?, saturated_g),
                     water_ml = COALESCE(?, water_ml),
+                    sleep_hours = COALESCE(?, sleep_hours),
+                    exercise_minutes = COALESCE(?, exercise_minutes),
                     max_goals = JSON_MERGE_PATCH(COALESCE(max_goals, JSON_OBJECT()), CAST(? AS JSON))
                 WHERE user_id = ?
                 """, parameters(request)) > 0;
@@ -79,6 +84,8 @@ public class PersonalGoalsRepository {
             case "sodiumMg" -> "sodium_mg";
             case "saturatedFatG" -> "saturated_g";
             case "waterMl" -> "water_ml";
+            case "sleepHours" -> "sleep_hours";
+            case "exerciseMinutes" -> "exercise_minutes";
             case null, default -> throw new IllegalArgumentException(
                     "Unknown goal target. Use a target name such as proteinG or waterMl.");
         };
@@ -98,7 +105,7 @@ public class PersonalGoalsRepository {
     private Object[] parameters(PersonalGoalsRequest request) {
         return new Object[] {request.caloriesKcal(), request.proteinG(), request.carbohydratesG(),
                 request.totalFatG(), request.fiberG(), request.totalSugarG(), request.sodiumMg(),
-                request.saturatedFatG(), request.waterMl(),
+                request.saturatedFatG(), request.waterMl(), request.sleepHours(), request.exerciseMinutes(),
                 objectMapper.writeValueAsString(request.maxGoals() == null ? Map.of() : request.maxGoals()),
                 request.userId()};
     }

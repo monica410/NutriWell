@@ -3,9 +3,15 @@ import { Link } from 'react-router-dom'
 import { getFoodLogs, NUTRIENTS, sumNutrition } from '../utils/foods.js'
 import { getWaterLog } from '../utils/water.js'
 import { getGoals, parseGoalValue, removeAllGoals, removeGoal, saveGoal } from '../utils/goals.js'
+import { getExerciseLogs, getSleepLog } from '../utils/activities.js'
 import './Goals.css'
 
-const TARGETS = [...NUTRIENTS, { key: 'waterMl', label: 'Water', unit: 'ml' }]
+const TARGETS = [
+  ...NUTRIENTS,
+  { key: 'waterMl', label: 'Water', unit: 'ml' },
+  { key: 'sleepHours', label: 'Sleep', unit: 'hours', max: 24 },
+  { key: 'exerciseMinutes', label: 'Exercise', unit: 'minutes', max: 1440 },
+]
 
 function today() {
   const date = new Date()
@@ -48,10 +54,17 @@ function Goals({ userId, active = true }) {
     Promise.all([
       getFoodLogs(userId, date, controller.signal),
       getWaterLog(userId, date, controller.signal),
+      getSleepLog(userId, date, controller.signal),
+      getExerciseLogs(userId, date, controller.signal),
     ])
-      .then(([foods, water]) => {
+      .then(([foods, water, sleep, exercises]) => {
         if (!controller.signal.aborted) {
-          setProgress({ key: loadKey, totals: { ...sumNutrition(foods), waterMl: water?.amountMl ?? 0 }, error: '' })
+          setProgress({ key: loadKey, totals: {
+            ...sumNutrition(foods),
+            waterMl: water?.amountMl ?? 0,
+            sleepHours: sleep?.hoursSlept ?? 0,
+            exerciseMinutes: exercises.reduce((total, exercise) => total + exercise.durationMinutes, 0),
+          }, error: '' })
         }
       })
       .catch((loadError) => {
@@ -85,6 +98,9 @@ function Goals({ userId, active = true }) {
     let quantity
     try {
       quantity = parseGoalValue(formData.get('amount'))
+      if (target.max != null && quantity > target.max) {
+        throw new Error(`${target.label} goals cannot exceed ${target.max} ${target.unit} per day.`)
+      }
     } catch (validationError) {
       setNotice('')
       setError(validationError.message)
@@ -125,7 +141,7 @@ function Goals({ userId, active = true }) {
       <div className="goals-header">
         <div>
           <h1 className="home-title">Personal Goals</h1>
-          <p className="goals-description">Daily nutrition and water goals.</p>
+          <p className="goals-description">Daily nutrition, water, sleep, and exercise goals.</p>
         </div>
         <div className="goals-actions">
           <button type="button" className="goals-remove-button" disabled={disabled || goals === null}
@@ -178,7 +194,7 @@ function Goals({ userId, active = true }) {
                     <option value="max">Maximum (at most)</option>
                   </select>
                   <label htmlFor={`goal-${target.key}`}>{isSet ? 'New daily target' : 'Daily target'} ({target.unit})</label>
-                  <input id={`goal-${target.key}`} name="amount" type="number" min="0" max="9999999.999"
+                  <input id={`goal-${target.key}`} name="amount" type="number" min="0" max={target.max ?? 9999999.999}
                     step="0.001" defaultValue={value ?? ''} required />
                   <div className="goals-actions">
                     <button type="submit" className="home-primary-button">{busy ? 'Saving…' : isSet ? 'Save' : 'Add goal'}</button>
@@ -197,7 +213,7 @@ function Goals({ userId, active = true }) {
           )
         })}
       </fieldset>
-      {savedTargets.length > 0 && <p className="goals-description">Progress uses today’s total food nutrition values and logged water. Missing nutrition values may make totals incomplete.</p>}
+      {savedTargets.length > 0 && <p className="goals-description">Progress uses today’s food nutrition totals, logged water, exercise minute totals, and sleep hours. Missing nutrition values may make totals incomplete.</p>}
     </div>
   )
 }
